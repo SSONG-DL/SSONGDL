@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technical Clarification (TC) Manager & Generator</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="light-mode">
+    <!-- Main Application Layout -->
+    <div class="app-container" id="appContainer">
+        <!-- Sidebar Navigation & Project Details -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fa-solid fa-file-signature text-gradient"></i>
+                    <span>TC Manager</span>
+                </div>
+                <button id="themeToggle" class="theme-toggle-btn" title="테마 변경">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+
+            <!-- Project Info Card -->
+            <div class="project-card glass-panel">
+                <div class="card-header">
+                    <h3><i class="fa-solid fa-folder-open"></i> 프로젝트 정보</h3>
+                    <button id="editProjectBtn" class="icon-btn" title="프로젝트 정보 수정"><i class="fa-solid fa-pen-to-square"></i></button>
+                </div>
+                <div class="project-info-body">
+                    <div class="info-group">
+                        <label>프로젝트명</label>
+                        <div class="value" id="projNameDisp">차세대 차세대 IT 시스템 구축 사업</div>
+                    </div>
+                    <div class="info-group">
+                        <label>발주처 (Client)</label>
+                        <div class="value" id="projClientDisp">한국금융시스템 (주)</div>
+                    </div>
+                    <div class="info-group">
+                        <label>계약대상자 (Contractor)</label>
+                        <div class="value" id="projContractorDisp">에이아이 테크 솔루션즈</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-group">
+                            <label>문서 코드</label>
+                            <div class="value" id="projCodeDisp">TC-IT-001</div>
+                        </div>
+                        <div class="info-group">
+                            <label>개정 번호</label>
+                            <div class="value" id="projRevDisp">Rev.0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Stats -->
+            <div class="stats-panel glass-panel">
+                <h3><i class="fa-solid fa-chart-pie"></i> 질의 상태 통계</h3>
+                <div class="stats-overview">
+                    <div class="gauge-container">
+                        <svg class="progress-ring" width="120" height="120">
+                            <circle class="progress-ring__circle-bg" stroke="var(--bg-card)" stroke-width="8" fill="transparent" r="50" cx="60" cy="60"/>
+                            <circle class="progress-ring__circle" stroke="url(#gradient)" stroke-width="8" fill="transparent" r="50" cx="60" cy="60"/>
+                            <defs>
+                                <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="var(--primary-color)" />
+                                    <stop offset="100%" stop-color="var(--secondary-color)" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="gauge-text">
+                            <span class="percentage" id="resolvedPercent">0%</span>
+                            <span class="label">해결됨</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="stats-list">
+                    <div class="stat-item">
+                        <span class="stat-badge total"><i class="fa-solid fa-list"></i> 전체</span>
+                        <span class="stat-count" id="countTotal">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-badge open"><i class="fa-solid fa-circle-question"></i> Open</span>
+                        <span class="stat-count" id="countOpen">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-badge pending-client"><i class="fa-solid fa-hourglass-start"></i> 발주처 대기</span>
+                        <span class="stat-count" id="countPendingClient">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-badge pending-contractor"><i class="fa-solid fa-hourglass-half"></i> 계약자 대기</span>
+                        <span class="stat-count" id="countPendingContractor">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-badge resolved"><i class="fa-solid fa-circle-check"></i> Resolved</span>
+                        <span class="stat-count" id="countResolved">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer Actions -->
+            <div class="sidebar-actions">
+                <button id="importDataBtn" class="btn btn-outline btn-block"><i class="fa-solid fa-file-import"></i> JSON 불러오기</button>
+                <button id="exportDataBtn" class="btn btn-outline btn-block"><i class="fa-solid fa-file-export"></i> JSON 내보내기</button>
+                <input type="file" id="fileImportInput" accept=".json" style="display: none;">
+            </div>
+        </aside>
+
+        <!-- Main Work Area -->
+        <main class="main-content">
+            <!-- Top Controls and Navigation -->
+            <header class="main-header">
+                <div class="search-bar-container">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="searchInput" placeholder="TC 제목, 번호, 시방서 기준, 질의 내용 검색...">
+                </div>
+                <div class="header-actions">
+                    <button id="addNewBtn" class="btn btn-primary"><i class="fa-solid fa-plus"></i> 신규 TC 등록</button>
+                    <button id="exportCsvBtn" class="btn btn-secondary"><i class="fa-solid fa-file-excel"></i> Excel (CSV) 저장</button>
+                    <button id="printListBtn" class="btn btn-secondary"><i class="fa-solid fa-print"></i> 전체 리스트 인쇄</button>
+                </div>
+            </header>
+
+            <!-- Filter Controls -->
+            <div class="filter-container glass-panel">
+                <div class="filter-section">
+                    <span class="filter-label"><i class="fa-solid fa-sliders"></i> 상태 필터:</span>
+                    <div class="filter-tabs" id="statusFilterTabs">
+                        <button class="filter-tab active" data-status="ALL">전체</button>
+                        <button class="filter-tab" data-status="OPEN">Open</button>
+                        <button class="filter-tab" data-status="PENDING_CLIENT">발주처 대기</button>
+                        <button class="filter-tab" data-status="PENDING_CONTRACTOR">계약자 대기</button>
+                        <button class="filter-tab" data-status="RESOLVED">Resolved</button>
+                    </div>
+                </div>
+                <div class="filter-divider"></div>
+                <div class="filter-section">
+                    <span class="filter-label"><i class="fa-solid fa-tags"></i> 분류 필터:</span>
+                    <select id="categoryFilter" class="custom-select">
+                        <option value="ALL">모든 카테고리</option>
+                        <option value="Technical">기술 (Technical)</option>
+                        <option value="Scope">공급범위 (Scope)</option>
+                        <option value="Commercial">상업 (Commercial)</option>
+                        <option value="Interface">인터페이스 (Interface)</option>
+                        <option value="HSE">안전/환경 (HSE)</option>
+                        <option value="Other">기타 (Other)</option>
+                    </select>
+                    
+                    <span class="filter-label" style="margin-left: 20px;"><i class="fa-solid fa-triangle-exclamation"></i> 영향성 필터:</span>
+                    <select id="impactFilter" class="custom-select">
+                        <option value="ALL">전체</option>
+                        <option value="YES">영향 있음 (공기/공사비)</option>
+                        <option value="NO">영향 없음</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- TC Table Register -->
+            <div class="table-container glass-panel">
+                <table class="tc-table" id="tcTable">
+                    <thead>
+                        <tr>
+                            <th width="80">TC 번호</th>
+                            <th width="120">분류</th>
+                            <th width="150">관련 기준 / 도면</th>
+                            <th>질의 제목 (Subject)</th>
+                            <th width="100">영향성</th>
+                            <th width="120">요청일</th>
+                            <th width="130">상태</th>
+                            <th width="120" class="text-center">작업</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tcTableBody">
+                        <!-- Dynamic content inserted by app.js -->
+                    </tbody>
+                </table>
+                <div id="noDataMessage" class="no-data-msg" style="display: none;">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <p>검색 조건에 맞는 Technical Clarification 항목이 없습니다.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: TC Add/Edit Form -->
+    <div class="modal" id="tcModal">
+        <div class="modal-content glass-panel large-modal">
+            <div class="modal-header">
+                <h2 id="modalTitle"><i class="fa-solid fa-file-circle-plus"></i> 신규 기술 명확화 요청서(TC) 등록</h2>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+            <form id="tcForm" class="modal-form">
+                <input type="hidden" id="editItemId">
+                
+                <div class="form-grid">
+                    <!-- Left Column: Basic Info & Metadata -->
+                    <div class="form-column">
+                        <div class="form-group-row">
+                            <div class="form-group flex-1">
+                                <label for="tcNum">TC 문서 번호 <span class="required">*</span></label>
+                                <input type="text" id="tcNum" required placeholder="예: TC-IT-001-001">
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="tcCategory">카테고리 분류 <span class="required">*</span></label>
+                                <select id="tcCategory" required class="custom-select">
+                                    <option value="Technical">기술 (Technical)</option>
+                                    <option value="Scope">공급범위 (Scope)</option>
+                                    <option value="Commercial">상업 (Commercial)</option>
+                                    <option value="Interface">인터페이스 (Interface)</option>
+                                    <option value="HSE">안전/환경 (HSE)</option>
+                                    <option value="Other">기타 (Other)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tcSubject">질의 제목 (Subject) <span class="required">*</span></label>
+                            <input type="text" id="tcSubject" required placeholder="질의의 핵심 내용을 요약하여 입력하십시오.">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tcReference">관련 조항 / 시방서 / 도면 번호 (Reference Document)</label>
+                            <input type="text" id="tcReference" placeholder="예: 요구사항 정의서 3.4.1조, 도면번호 DWG-ARCH-002">
+                        </div>
+
+                        <div class="form-group-row">
+                            <div class="form-group flex-1">
+                                <label for="tcDateRaised">요청 일자 <span class="required">*</span></label>
+                                <input type="date" id="tcDateRaised" required>
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="tcDateTarget">답변 희망 일자</label>
+                                <input type="date" id="tcDateTarget">
+                            </div>
+                        </div>
+
+                        <div class="form-group-row">
+                            <div class="form-group flex-1">
+                                <label for="tcStatus">진행 상태 <span class="required">*</span></label>
+                                <select id="tcStatus" required class="custom-select">
+                                    <option value="OPEN">Open (질의 생성됨)</option>
+                                    <option value="PENDING_CLIENT">Pending Client (발주처 검토 중)</option>
+                                    <option value="PENDING_CONTRACTOR">Pending Contractor (계약자 보완 중)</option>
+                                    <option value="RESOLVED">Resolved (답변 완료/해결됨)</option>
+                                </select>
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="tcDateClosed">최종 해결 일자</label>
+                                <input type="date" id="tcDateClosed">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Clarification Contents -->
+                    <div class="form-column">
+                        <div class="form-group flex-fill">
+                            <label for="tcDescription">모호성 및 질의 상세 기술 (Description of Ambiguity/Query) <span class="required">*</span></label>
+                            <textarea id="tcDescription" required placeholder="발생한 기술적 모호점, 충돌하는 스펙 내용 또는 검토가 필요한 내용을 상세히 기재하십시오."></textarea>
+                        </div>
+
+                        <div class="form-group flex-fill">
+                            <label for="tcProposed">계약자 의견 및 제안 방안 (Proposed Clarification / Contractor's Proposal)</label>
+                            <textarea id="tcProposed" placeholder="명확화를 위한 계약자 측의 제안 대안 또는 권장 솔루션을 기재하십시오."></textarea>
+                        </div>
+
+                        <!-- Impact Toggle Section -->
+                        <div class="impact-section glass-panel">
+                            <div class="impact-header">
+                                <span class="impact-title"><i class="fa-solid fa-triangle-exclamation text-warning"></i> 사업 영향성 (Project Impact)</span>
+                                <div class="toggle-switch">
+                                    <input type="checkbox" id="tcImpactToggle">
+                                    <label for="tcImpactToggle"></label>
+                                </div>
+                            </div>
+                            <div class="impact-body" id="impactBody" style="display: none;">
+                                <div class="form-group">
+                                    <label for="tcImpactDetail">공사비 / 일정 영향 상세 기술</label>
+                                    <input type="text" id="tcImpactDetail" placeholder="비용 증가액 또는 일정 지연 일수 등을 기술하십시오.">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group flex-fill">
+                            <label for="tcClientResponse">발주처 검토 의견 / 최종 합의 사항 (Client Response / Agreed Resolution)</label>
+                            <textarea id="tcClientResponse" placeholder="발주처 검토 의견 또는 합의 회의를 통해 결정된 최종 해결 방안을 입력하십시오."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" id="cancelFormBtn">취소</button>
+                    <button type="submit" class="btn btn-primary" id="saveFormBtn"><i class="fa-solid fa-floppy-disk"></i> 저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Project Info Edit Form -->
+    <div class="modal" id="projectModal">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-gears"></i> 프로젝트 정보 설정</h2>
+                <button class="close-btn" id="closeProjectModalBtn">&times;</button>
+            </div>
+            <form id="projectForm" class="modal-form">
+                <div class="form-group">
+                    <label for="projName">프로젝트 이름 <span class="required">*</span></label>
+                    <input type="text" id="projName" required>
+                </div>
+                <div class="form-group">
+                    <label for="projClient">발주처 (Client) <span class="required">*</span></label>
+                    <input type="text" id="projClient" required>
+                </div>
+                <div class="form-group">
+                    <label for="projContractor">계약대상자 (Contractor) <span class="required">*</span></label>
+                    <input type="text" id="projContractor" required>
+                </div>
+                <div class="form-group-row">
+                    <div class="form-group flex-1">
+                        <label for="projCode">문서 식별 코드</label>
+                        <input type="text" id="projCode">
+                    </div>
+                    <div class="form-group flex-1">
+                        <label for="projRev">문서 개정 번호</label>
+                        <input type="text" id="projRev" placeholder="Rev.0">
+                    </div>
+                </div>
+
+                <div class="form-divider"></div>
+                <h3>결재 승인 서명 항목 설정 (PDF 인쇄 시 출력)</h3>
+                
+                <div class="form-group-row">
+                    <div class="form-group flex-1">
+                        <label for="sigTitle1">직책 1 (작성자)</label>
+                        <input type="text" id="sigTitle1" value="Prepared By (Contractor)">
+                    </div>
+                    <div class="form-group flex-1">
+                        <label for="sigName1">성명 1</label>
+                        <input type="text" id="sigName1" value="홍길동 수석">
+                    </div>
+                </div>
+                <div class="form-group-row">
+                    <div class="form-group flex-1">
+                        <label for="sigTitle2">직책 2 (검토자)</label>
+                        <input type="text" id="sigTitle2" value="Reviewed By (PM)">
+                    </div>
+                    <div class="form-group flex-1">
+                        <label for="sigName2">성명 2</label>
+                        <input type="text" id="sigName2" value="이순신 PM">
+                    </div>
+                </div>
+                <div class="form-group-row">
+                    <div class="form-group flex-1">
+                        <label for="sigTitle3">직책 3 (승인자)</label>
+                        <input type="text" id="sigTitle3" value="Approved By (Client)">
+                    </div>
+                    <div class="form-group flex-1">
+                        <label for="sigName3">성명 3</label>
+                        <input type="text" id="sigName3" value="강감찬 실장">
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" id="cancelProjectBtn">취소</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> 적용</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: TC Detail Review View -->
+    <div class="modal" id="detailModal">
+        <div class="modal-content glass-panel large-modal">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-magnifying-glass-chart"></i> 기술 명확화 요청서(TC) 상세 검토</h2>
+                <button class="close-btn" id="closeDetailModalBtn">&times;</button>
+            </div>
+            
+            <div class="detail-container">
+                <!-- Summary bar -->
+                <div class="detail-header-strip">
+                    <div class="detail-number" id="detailTcNum">TC-IT-001-001</div>
+                    <div class="detail-title-wrap">
+                        <span class="detail-badge" id="detailCategory">Technical</span>
+                        <h1 class="detail-subject" id="detailSubject">질의 제목</h1>
+                    </div>
+                    <div class="detail-status-badge" id="detailStatus">Open</div>
+                </div>
+
+                <!-- Info Cards Grid -->
+                <div class="detail-grid">
+                    <div class="detail-section glass-panel">
+                        <h3><i class="fa-solid fa-circle-info"></i> 질의 정보</h3>
+                        <table class="detail-meta-table">
+                            <tr>
+                                <th>관련 기준/도서</th>
+                                <td id="detailReference">-</td>
+                            </tr>
+                            <tr>
+                                <th>요청 등록일</th>
+                                <td id="detailDateRaised">-</td>
+                            </tr>
+                            <tr>
+                                <th>답변 희망일</th>
+                                <td id="detailDateTarget">-</td>
+                            </tr>
+                            <tr>
+                                <th>조치 완료일</th>
+                                <td id="detailDateClosed">-</td>
+                            </tr>
+                            <tr>
+                                <th>프로젝트 영향성</th>
+                                <td>
+                                    <span id="detailImpactBadge" class="impact-pill">없음</span>
+                                    <span id="detailImpactText" class="impact-desc"></span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="detail-section glass-panel flex-fill">
+                        <h3><i class="fa-solid fa-clipboard-question"></i> 질의 상세 내용 (Query Description)</h3>
+                        <div class="detail-content-box scrollable" id="detailDescription"></div>
+                    </div>
+                </div>
+
+                <div class="detail-grid margin-top-20">
+                    <div class="detail-section glass-panel flex-fill">
+                        <h3><i class="fa-solid fa-lightbulb"></i> 계약자 제안 방안 (Contractor Proposal)</h3>
+                        <div class="detail-content-box scrollable" id="detailProposed"></div>
+                    </div>
+
+                    <div class="detail-section glass-panel flex-fill highlight-border">
+                        <h3><i class="fa-solid fa-signature"></i> 발주처 검토 결과 (Client Response / Agreed Resolution)</h3>
+                        <div class="detail-content-box scrollable" id="detailClientResponse"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn btn-outline" id="printSingleBtn"><i class="fa-solid fa-print"></i> 개별 PDF 인쇄</button>
+                <div style="flex-grow: 1;"></div>
+                <button type="button" class="btn btn-secondary" id="editDetailBtn"><i class="fa-solid fa-pen-to-square"></i> 편집</button>
+                <button type="button" class="btn btn-outline-danger" id="deleteDetailBtn"><i class="fa-solid fa-trash-can"></i> 삭제</button>
+                <button type="button" class="btn btn-primary" id="closeDetailActionBtn">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRINT CONTAINER (Hidden in screen mode, visible only during browser print) -->
+    <div id="printArea" class="print-only">
+        <!-- Single TC Print Format -->
+        <div id="printSingleTemplate" style="display: none;">
+            <div class="print-header-block">
+                <table class="print-header-table">
+                    <tr>
+                        <td rowspan="2" class="print-logo-cell">
+                            <h2>TECHNICAL CLARIFICATION</h2>
+                            <p>(기술 명확화 요청서)</p>
+                        </td>
+                        <td class="lbl">프로젝트명</td>
+                        <td class="val" id="pSingleProjName"></td>
+                        <td class="lbl">문서 번호</td>
+                        <td class="val" id="pSingleDocNum" style="font-weight: bold;"></td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">발주처</td>
+                        <td class="val" id="pSingleClient"></td>
+                        <td class="lbl">개정 번호</td>
+                        <td class="val" id="pSingleRev">Rev.0</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">계약자</td>
+                        <td class="val" id="pSingleContractor"></td>
+                        <td class="lbl">분류</td>
+                        <td class="val" id="pSingleCategory"></td>
+                        <td class="lbl">발행 일자</td>
+                        <td class="val" id="pSingleDateRaised"></td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="print-body-block">
+                <div class="print-section-title">1. 질의 제목 (Subject)</div>
+                <div class="print-field-box font-bold" id="pSingleSubject"></div>
+
+                <div class="print-section-title">2. 관련 시방서 / 도면 기준 (Reference Specs / Drawings)</div>
+                <div class="print-field-box" id="pSingleReference"></div>
+
+                <div class="print-section-title">3. 질의 상세 사항 (Description of Ambiguity / Query)</div>
+                <div class="print-field-box large-box" id="pSingleDescription"></div>
+
+                <div class="print-section-title">4. 계약자 제안 사항 (Contractor's Proposed Clarification)</div>
+                <div class="print-field-box large-box" id="pSingleProposed"></div>
+
+                <table class="print-embedded-table">
+                    <tr>
+                        <th width="150">사업 영향성 (Impact)</th>
+                        <td>
+                            <div class="print-impact-row">
+                                <span id="pSingleImpactLabel" class="print-impact-badge">해당 없음</span>
+                                <span id="pSingleImpactDetail" style="margin-left: 10px;"></span>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+
+                <div class="print-section-title">5. 발주처 검토 회신 및 합의 내용 (Client Response / Agreed Resolution)</div>
+                <div class="print-field-box large-box highlight" id="pSingleClientResponse"></div>
+            </div>
+
+            <!-- Signatures block at the bottom of standard A4 sheet -->
+            <div class="print-signature-section">
+                <table class="print-sig-table">
+                    <thead>
+                        <tr>
+                            <th width="33%">작성자 (Prepared By)</th>
+                            <th width="33%">검토자 (Reviewed By)</th>
+                            <th width="34%">승인자 (Approved By)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="sig-row">
+                            <td>
+                                <div class="sig-title" id="pSingleSigTitle1"></div>
+                                <div class="sig-space"></div>
+                                <div class="sig-name" id="pSingleSigName1"></div>
+                            </td>
+                            <td>
+                                <div class="sig-title" id="pSingleSigTitle2"></div>
+                                <div class="sig-space"></div>
+                                <div class="sig-name" id="pSingleSigName2"></div>
+                            </td>
+                            <td>
+                                <div class="sig-title" id="pSingleSigTitle3"></div>
+                                <div class="sig-space"></div>
+                                <div class="sig-name" id="pSingleSigName3"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Full Register List Print Format -->
+        <div id="printRegisterTemplate" style="display: none;">
+            <div class="print-list-header">
+                <h2>TECHNICAL CLARIFICATION REGISTER</h2>
+                <h3>(기술 명확화 요청 관리 대장)</h3>
+                <div class="print-list-meta">
+                    <div><strong>프로젝트명:</strong> <span id="pListProjName"></span></div>
+                    <div><strong>발주처:</strong> <span id="pListClient"></span></div>
+                    <div><strong>계약대상자:</strong> <span id="pListContractor"></span></div>
+                    <div><strong>인쇄 일자:</strong> <span id="pListPrintDate"></span></div>
+                </div>
+            </div>
+            
+            <table class="print-list-table">
+                <thead>
+                    <tr>
+                        <th width="7%">번호</th>
+                        <th width="10%">분류</th>
+                        <th width="15%">관련 기준</th>
+                        <th width="30%">질의 제목 (Subject)</th>
+                        <th width="8%">영향</th>
+                        <th width="10%">요청일</th>
+                        <th width="10%">상태</th>
+                        <th width="10%">해결일</th>
+                    </tr>
+                </thead>
+                <tbody id="pListTableBody">
+                    <!-- Loaded dynamically via js -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Custom Notification Toast -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Custom JS -->
+    <script src="app.js"></script>
+</body>
+</html>
